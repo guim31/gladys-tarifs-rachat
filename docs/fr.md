@@ -177,6 +177,9 @@ l'intégration suit : mettez-la à jour depuis Gladys.
   l'indexation annuelle S21, passent par le champ du tarif du contrat.
 - Allemagne : mises en service de 2023 à 2026, jusqu'à 100 kW ; les heures à prix
   négatif non payées depuis le Solarspitzengesetz ne sont pas déduites.
+- Le plafond français compte les kWh depuis l'installation de l'intégration : ceux
+  injectés plus tôt dans la même année de contrat ne sont pas connus, et le plafond
+  est atteint plus tard.
 - L'énergie entre deux relevés est comptée sur le jour du second : envoyez l'index
   souvent (toutes les heures) pour des jours exacts.
 - Les totaux sont gardés dans les données de l'intégration, pas dans le suivi de

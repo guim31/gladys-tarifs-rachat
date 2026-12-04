@@ -74,7 +74,7 @@ export function buildWidgetContent({
     components.push({
       type: 'value',
       label: t(TEXT.rate),
-      value: Math.round(tariff.rate * 10000) / 10000,
+      value: Math.round(tariff.rate * 100000) / 100000,
       unit: `${symbol}/kWh`,
       icon: 'sun',
     });

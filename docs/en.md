@@ -172,6 +172,8 @@ follows: update it from Gladys.
   rate field.
 - Germany: commissioning from 2023 to 2026, up to 100 kW; the negative-price
   hours unpaid since the Solarspitzengesetz are not deducted.
+- The French cap counts the kWh from the installation of the integration: injected
+  earlier in the same contract year, they are not known, and the cap is reached later.
 - The energy between two readings is counted on the day of the second one: report
   the index often (every hour) for exact days.
 - Totals are kept in the integration's own data, not in Gladys's energy

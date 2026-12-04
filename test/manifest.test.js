@@ -140,7 +140,9 @@ test('the scene events carry exactly the declared variables', async () => {
   assert.deepEqual(keysOf(manifest.scene_triggers).sort(), Object.values(TRIGGER).sort());
   const { gladys, clock, app } = await createWorld({ at: '2026-05-15T20:00:00Z' });
   await gladys.fake.action(ACTION.RECORD_INDEX, { index: '1' });
-  clock.advance(25 * HOUR);
+  clock.advance(HOUR);
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '2' });
+  clock.advance(24 * HOUR);
   await app.tick();
   const events = gladys.fake.sceneEvents;
   assert.deepEqual(events.map((e) => e.key).sort(), Object.values(TRIGGER).sort());

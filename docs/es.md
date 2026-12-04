@@ -177,6 +177,9 @@ la integración: actualícela desde Gladys.
   «caso B», y la indexación anual S21, pasan por el campo de la tarifa del contrato.
 - Alemania: puestas en marcha de 2023 a 2026, hasta 100 kW; no se descuentan las
   horas de precio negativo no pagadas desde la Solarspitzengesetz.
+- El tope francés cuenta los kWh desde la instalación de la integración: los
+  vertidos antes en el mismo año de contrato no se conocen, y el tope se alcanza más
+  tarde.
 - La energía entre dos lecturas se cuenta en el día de la segunda: envíe el índice
   a menudo (cada hora) para tener días exactos.
 - Los totales se guardan en los datos de la integración, no en el seguimiento de

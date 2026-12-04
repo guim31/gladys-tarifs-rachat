@@ -226,7 +226,9 @@ test('contract years start on the anniversary of the contract', () => {
   assert.equal(contractYearsElapsed(null, '2030-01-01'), 0);
   assert.equal(contractYearKey('2024-09-01', '2026-03-10'), '2025-09-01');
   assert.equal(contractYearKey(null, '2026-03-10'), '2026');
-  assert.equal(contractYearKey('2024-02-29', '2025-03-01'), '2025-02-28');
+  assert.equal(contractYearKey('2024-02-29', '2025-02-28'), '2025-02-28');
+  assert.equal(contractYearKey('2024-02-29', '2025-02-27'), '2024-02-29');
+  assert.equal(contractYearsElapsed('2024-02-29', '2025-02-28'), 1);
 });
 
 test('typed numbers and dates', () => {

@@ -179,6 +179,9 @@ Version der Integration: Aktualisiere sie in Gladys.
 - Deutschland: Inbetriebnahme von 2023 bis 2026, bis 100 kW; die seit dem
   Solarspitzengesetz unvergüteten Stunden mit negativen Preisen werden nicht
   abgezogen.
+- Die französische Jahresgrenze zählt die kWh ab der Installation der Integration:
+  Früher im selben Vertragsjahr eingespeiste kWh sind unbekannt, die Grenze wird
+  später erreicht.
 - Die Energie zwischen zwei Zählerständen zählt am Tag des zweiten: Melde den
   Zählerstand oft (stündlich) für genaue Tage.
 - Die Summen liegen in den Daten der Integration, nicht in der Energieüberwachung

@@ -46,11 +46,17 @@ export const SCENE_ACTION = { REPORT_INDEX: 'report_index' };
  */
 export function parseIndex(value, unit) {
   const text = typeof value === 'number' ? String(value) : String(value ?? '').replace(/\s/g, '');
-  const number = parseDecimal(text);
+  // A unit typed after the number wins over the unit field: "5000 Wh".
+  const suffix = text.match(/^[\d.,]+(kwh|wh)?$/i);
+  if (!suffix) {
+    return null;
+  }
+  const number = parseDecimal(text.replace(/k?wh$/i, ''));
   if (number === null) {
     return null;
   }
-  return unit === 'wh' ? number / 1000 : number;
+  const inWh = suffix[1] ? suffix[1].toLowerCase() === 'wh' : unit === 'wh';
+  return inWh ? number / 1000 : number;
 }
 
 /**
@@ -76,6 +82,24 @@ export function createApp(gladys, options = {}) {
   let lastStatus = null;
 
   const today = () => localDate(now(), timeZone);
+
+  // The meter is read once, before anything touches it; then every change of
+  // the meter (tick, reading, restart) runs one at a time, so two of them
+  // never fire the same daily summary or write meter.json together.
+  const loaded = meter.load().then(
+    (result) => {
+      if (result === 'reset') {
+        logger.warn('meter.json could not be read: set aside as meter.json.bad, counting restarts');
+      }
+    },
+    (err) => logger.error(`Reading the meter failed (${err.message}), counting restarts`),
+  );
+  let queue = loaded;
+  function exclusive(task) {
+    const run = queue.then(task);
+    queue = run.catch(() => {});
+    return run;
+  }
   const deviceCreated = () =>
     (gladys.devices ?? []).some((device) => device.external_id === deviceIds(gladys).device);
 
@@ -165,10 +189,14 @@ export function createApp(gladys, options = {}) {
   }
 
   /** One minute: new day, triggers, yearly rise. */
-  async function tick() {
+  const tick = () => exclusive(runTick);
+  async function runTick() {
     const date = today();
     let changed = meter.rollover(date);
     if (resolve()) {
+      changed = true;
+    }
+    if (tariff && meter.useCurrency(tariff.currency, date)) {
       changed = true;
     }
     await setStatus();
@@ -178,6 +206,7 @@ export function createApp(gladys, options = {}) {
       const yesterday = state.yesterday;
       if (
         yesterday &&
+        yesterday.readings > 0 &&
         yesterday.date === previousDay(date) &&
         state.summary_sent !== yesterday.date
       ) {
@@ -239,7 +268,10 @@ export function createApp(gladys, options = {}) {
    * @param {unknown} unit
    * @returns {Promise<{ result: ReturnType<ReturnType<typeof createMeter>['record']>, message: object }>}
    */
-  async function recordReading(value, unit) {
+  function recordReading(value, unit) {
+    return exclusive(() => runReading(value, unit));
+  }
+  async function runReading(value, unit) {
     if (value === undefined || value === null || String(value).trim() === '') {
       throw new ActionFailure(TEXT.indexMissing);
     }
@@ -318,8 +350,10 @@ export function createApp(gladys, options = {}) {
 
   gladys.onAction(ACTION.RESTART_COUNTING, async () => {
     logger.info('Action restart_counting <- the next reading is the new starting point');
-    meter.restart();
-    await save();
+    await exclusive(async () => {
+      meter.restart();
+      await save();
+    });
     refreshWidget();
     return TEXT.restarted;
   });
@@ -334,6 +368,7 @@ export function createApp(gladys, options = {}) {
   });
 
   gladys.onWidgetGet(WIDGET.FEED_IN, async ({ language, settings }) => {
+    await loaded;
     meter.rollover(today());
     return buildWidgetContent({
       tariff,
@@ -371,7 +406,7 @@ export function createApp(gladys, options = {}) {
       // Whatever was shown before the connection dropped, say it again.
       lastStatus = null;
       config = normalizeConfig(await gladys.getConfig());
-      await meter.load();
+      await loaded;
       resolve();
       await publishDevice();
       stopped = false;

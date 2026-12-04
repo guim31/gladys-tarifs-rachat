@@ -26,7 +26,11 @@ const HOUR = 3600 * 1000;
 const PLAUSIBLE_FACTOR = 1.1;
 const PLAUSIBLE_SLACK_KWH = 1;
 
-const emptyTotals = () => ({ kwh: 0, revenue: 0 });
+// `readings`: how many readings counted energy in the period (a day without
+// one sends no daily summary).
+const emptyTotals = () => ({ kwh: 0, revenue: 0, readings: 0 });
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function emptyState() {
   return {
@@ -50,16 +54,42 @@ export function createMeter(dataDir) {
   const file = join(dataDir, 'meter.json');
   let state = emptyState();
 
+  /**
+   * Reads /data/meter.json. A file that cannot be read as a meter is set
+   * aside as meter.json.bad and counting starts again, rather than stopping
+   * the integration.
+   * @returns {Promise<'loaded'|'empty'|'reset'>}
+   */
   async function load() {
+    let text;
     try {
-      const parsed = JSON.parse(await readFile(file, 'utf8'));
-      if (parsed?.version === VERSION) {
-        state = { ...emptyState(), ...parsed };
-      }
+      text = await readFile(file, 'utf8');
     } catch (err) {
-      if (err.code !== 'ENOENT') {
-        throw err;
+      if (err.code === 'ENOENT') {
+        return 'empty';
       }
+      throw err;
+    }
+    try {
+      const parsed = JSON.parse(text);
+      const valid =
+        isObject(parsed) &&
+        parsed.version === VERSION &&
+        ['day', 'month', 'year', 'contract_year'].every((key) => isObject(parsed[key])) &&
+        (parsed.baseline === null || Number.isFinite(parsed.baseline?.index_kwh));
+      if (!valid) {
+        throw new Error('not a meter file');
+      }
+      const merged = { ...emptyState(), ...parsed };
+      for (const key of ['day', 'month', 'year']) {
+        merged[key] = { ...emptyTotals(), ...parsed[key] };
+      }
+      state = merged;
+      return 'loaded';
+    } catch {
+      state = emptyState();
+      await rename(file, `${file}.bad`).catch(() => {});
+      return 'reset';
     }
   }
 
@@ -77,21 +107,22 @@ export function createMeter(dataDir) {
    * @returns {boolean} something changed
    */
   function rollover(date) {
+    // Only forward: a clock set back does not wipe the day.
     let changed = false;
-    if (state.day.date !== date) {
-      if (state.day.date !== null && state.day.date < date) {
+    if (state.day.date === null || state.day.date < date) {
+      if (state.day.date !== null) {
         state.yesterday = { ...state.day };
       }
       state.day = { date, ...emptyTotals() };
       changed = true;
     }
     const month = date.slice(0, 7);
-    if (state.month.key !== month) {
+    if (state.month.key === null || state.month.key < month) {
       state.month = { key: month, ...emptyTotals() };
       changed = true;
     }
     const year = date.slice(0, 4);
-    if (state.year.key !== year) {
+    if (state.year.key === null || state.year.key < year) {
       state.year = { key: year, ...emptyTotals() };
       changed = true;
     }
@@ -111,30 +142,22 @@ export function createMeter(dataDir) {
    */
   function record({ indexKwh, at, date, contractYear, tariff, maxKw }) {
     rollover(date);
-    if (state.currency !== tariff.currency) {
-      // Another country: the money totals would mix two currencies.
-      if (state.currency !== null) {
-        state.day = { date, ...emptyTotals() };
-        state.month = { key: date.slice(0, 7), ...emptyTotals() };
-        state.year = { key: date.slice(0, 4), ...emptyTotals() };
-        state.yesterday = null;
-      }
-      state.currency = tariff.currency;
-    }
+    useCurrency(tariff.currency, date);
     if (state.contract_year.key !== contractYear) {
       state.contract_year = { key: contractYear, kwh: 0 };
     }
-    state.stale_notified = false;
 
     const previous = state.baseline;
     if (previous === null) {
       state.baseline = { index_kwh: indexKwh, at };
+      state.stale_notified = false;
       return { status: 'baseline', kwh: 0, revenue: 0 };
     }
     const kwh = indexKwh - previous.index_kwh;
     if (kwh < 0) {
       // A lower index: a new meter, or a source that restarted from zero.
       state.baseline = { index_kwh: indexKwh, at };
+      state.stale_notified = false;
       return { status: 'restart', kwh: 0, revenue: 0 };
     }
     const hours = Math.max(0, (at - previous.at) / HOUR);
@@ -147,9 +170,33 @@ export function createMeter(dataDir) {
     for (const totals of [state.day, state.month, state.year]) {
       totals.kwh += kwh;
       totals.revenue += revenue;
+      totals.readings += 1;
     }
     state.baseline = { index_kwh: indexKwh, at };
+    state.stale_notified = false;
     return { status: 'counted', kwh, revenue };
+  }
+
+  /**
+   * The totals are kept in one currency: another one (a new country) starts
+   * them again rather than mixing euros and pounds.
+   * @param {string} currency
+   * @param {string} date local YYYY-MM-DD
+   * @returns {boolean} the totals were reset
+   */
+  function useCurrency(currency, date) {
+    if (state.currency === currency) {
+      return false;
+    }
+    const reset = state.currency !== null;
+    if (reset) {
+      state.day = { date, ...emptyTotals() };
+      state.month = { key: date.slice(0, 7), ...emptyTotals() };
+      state.year = { key: date.slice(0, 4), ...emptyTotals() };
+      state.yesterday = null;
+    }
+    state.currency = currency;
+    return true;
   }
 
   /** Forget the baseline: the next reading starts again from zero energy. */
@@ -161,6 +208,7 @@ export function createMeter(dataDir) {
     load,
     save,
     rollover,
+    useCurrency,
     record,
     restart,
     get state() {

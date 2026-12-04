@@ -138,8 +138,17 @@ export function contractYearsElapsed(start, date) {
   if (!start || date < start) {
     return 0;
   }
-  const years = Number(date.slice(0, 4)) - Number(start.slice(0, 4));
-  return date.slice(5) >= start.slice(5) ? years : years - 1;
+  const year = Number(date.slice(0, 4));
+  const years = year - Number(start.slice(0, 4));
+  return date.slice(5) >= anniversary(start, year) ? years : years - 1;
+}
+
+const isLeap = (year) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+/** "MM-DD" of the anniversary of `start` in `year`: 29 February → 28 February. */
+function anniversary(start, year) {
+  const monthDay = start.slice(5);
+  return monthDay === '02-29' && !isLeap(year) ? '02-28' : monthDay;
 }
 
 /**
@@ -154,9 +163,7 @@ export function contractYearKey(start, date) {
     return date.slice(0, 4);
   }
   const year = Number(start.slice(0, 4)) + contractYearsElapsed(start, date);
-  // A 29 February start has its anniversary on 28 February in other years.
-  const monthDay = start.slice(5) === '02-29' && year % 4 !== 0 ? '02-28' : start.slice(5);
-  return `${year}-${monthDay}`;
+  return `${year}-${anniversary(start, year)}`;
 }
 
 const round = (value, digits) => {

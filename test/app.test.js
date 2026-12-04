@@ -244,3 +244,55 @@ test('switching to the United Kingdom changes the currency of the features', asy
   assert.match(device.features[0].name, /£\/kWh/);
   assert.equal(last(gladys, FEATURE.RATE), 0.15);
 });
+
+test('an unreadable meter file is set aside, and the integration keeps running', async () => {
+  const { mkdtempSync, writeFileSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dataDir = mkdtempSync(join(tmpdir(), 'gladys-tarifs-rachat-bad-'));
+  writeFileSync(join(dataDir, 'meter.json'), '{"version":1,"day":null');
+  const { gladys, clock, app } = await createWorld({ dataDir });
+  assert.equal(gladys.fake.connectionStatus.connected, true);
+  assert.ok(existsSync(join(dataDir, 'meter.json.bad')));
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '10' });
+  clock.advance(HOUR);
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '11' });
+  await app.tick();
+  assert.equal(last(gladys, FEATURE.REVENUE_TODAY), money(RATE));
+});
+
+test('a refused reading does not fire "readings stopped" again, and a day without reading sends no summary', async () => {
+  const { gladys, clock, app } = await createWorld();
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '100' });
+  clock.advance(25 * HOUR);
+  await app.tick();
+  const stopped = () => gladys.fake.sceneEvents.filter((e) => e.key === TRIGGER.READINGS_STOPPED);
+  assert.equal(stopped().length, 1);
+  const ack = await gladys.fake.action(ACTION.RECORD_INDEX, { index: '100000' });
+  assert.equal(ack.success, false);
+  clock.advance(HOUR);
+  await app.tick();
+  assert.equal(stopped().length, 1);
+  // Only a starting point on the first day: nothing to sum up.
+  assert.equal(gladys.fake.sceneEvents.filter((e) => e.key === TRIGGER.DAILY_SUMMARY).length, 0);
+});
+
+test('a unit typed after the index wins over the unit field', async () => {
+  const { gladys, clock } = await createWorld();
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '1000 kWh' });
+  clock.advance(HOUR);
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '1002000 Wh' });
+  assert.equal(last(gladys, FEATURE.REVENUE_TODAY), money(2 * RATE));
+  const ack = await gladys.fake.action(ACTION.RECORD_INDEX, { index: '12 MWh' });
+  assert.equal(ack.success, false);
+});
+
+test('switching currency starts the totals again, without waiting for a reading', async () => {
+  const { gladys, clock } = await createWorld();
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '100' });
+  clock.advance(HOUR);
+  await gladys.fake.action(ACTION.RECORD_INDEX, { index: '103' });
+  assert.ok(last(gladys, FEATURE.REVENUE_TODAY) > 0);
+  await gladys.fake.configUpdated({ country: 'gb', custom_rate: '15' });
+  assert.equal(last(gladys, FEATURE.REVENUE_TODAY), 0);
+  assert.equal(last(gladys, FEATURE.REVENUE_YEAR), 0);
+});
