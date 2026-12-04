@@ -1,61 +1,183 @@
-# Demo Devices Template
+# Feed-in Tariffs
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The price your solar electricity is bought at, and what the energy you inject earns
+you, in Gladys: France (obligation d'achat with EDF OA or an approved buyer),
+Germany (EEG feed-in tariff) and the United Kingdom (Smart Export Guarantee).
 
-## What you get
+Not affiliated with EDF, the CRE, the Bundesnetzagentur or Ofgem. Developed and
+tested without a real Gladys instance (on the fake Gladys of the SDK), against the
+official tariff files: feedback welcome.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Overview
+
+- **France**: the official tariffs of the arrêté of 6 October 2021 ("S21") and of
+  its later changes, quarter by quarter, for surplus and total sale up to 100 kWp,
+  including the single rate of 1.1 c€/kWh for requests from 5 June 2026 and its
+  2 % yearly rise. The rate is fixed by the date of the complete grid-connection
+  request ("demande complète de raccordement") and the band of the total power
+  (≤ 3, ≤ 9, ≤ 36, ≤ 100 kWp).
+- **Germany**: the EEG 2023 fixed feed-in tariff for rooftop systems up to
+  100 kW commissioned from 2023, partial or full feed-in, paid band by band like
+  the law says.
+- **United Kingdom**: suppliers set their own SEG export rate: type yours.
+
+The integration counts the energy you inject from the readings of your
+injection meter and turns it into revenue for the day, the month and the year.
+It makes no network request and needs no account.
+
+## Requirements
+
+- Gladys Assistant 5.3.0 or later.
+- To count revenue: a meter whose injection (or production, for a total sale)
+  index is in Gladys — Linky through an integration, Shelly EM, an inverter... —
+  or readings typed by hand.
+
+## Installation
+
+1. In Gladys, open **Integrations → Install from GitHub** and enter
+   `https://github.com/guim31/gladys-tarifs-rachat`.
+2. Fill in the configuration (below) and save.
+3. Open the **Discovery** tab and add the **Feed-in tariff** device.
+4. On a dashboard, add the **Feed-in revenue** widget.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+- **Country**: France (mainland), Germany or United Kingdom.
+- **Sale type**: surplus (you use your production and sell the rest) or total.
+- **Peak power**: in kWp, decimals allowed (`6,3`). In France, the total power
+  P+Q of the installation.
+- **Date that fixes the tariff**: France, the date of the complete grid-connection
+  request (it is on your contract); Germany, the commissioning date. `15/05/2024`
+  and `2024-05-15` both work. Not used in the United Kingdom.
+- **Contract start date** (optional): the anniversary that starts each contract
+  year. The French yearly cap and the yearly rise of the 2026 rate count from it;
+  empty, calendar years are used.
+- **Your contract rate** (optional): in cents per kWh (c€, ct or pence). It
+  replaces the tables: the indexed rate printed on your latest statement, a
+  contract the tables do not cover (older arrêté, above 100 kWp), or your SEG rate
+  (required in the United Kingdom).
+- **Language of the feature names**: French by default.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+The connection status of the integration says what is missing when no rate
+applies.
+
+## Feeding the injection index
+
+Gladys does not let an integration read another integration's devices. A scene
+brings the index over:
+
+1. Trigger: every hour (or when your meter's index changes).
+2. Action **Get the last value** of your injection index.
+3. Action **Feed-in Tariffs: report the injection index**, with the value of the
+   previous step inserted in the **Injection index** field; set the unit to Wh if
+   your meter counts in Wh.
+
+The first reading is the starting point; each next one counts the energy injected
+since the previous one, on the local day of the reading. A reading lower than the
+previous one is taken as a new meter (counting starts again from it). A reading
+that is more than the peak power can produce in the elapsed time is refused (a Wh
+index sent as kWh, usually).
+
+Without a meter in Gladys, enter the index read on your meter from the
+configuration screen (**Enter a meter reading**) or from the widget.
+
+## The device
+
+**Feed-in tariff**, four read-only features in euros (or pounds):
+
+| Feature                    | Value                                |
+| -------------------------- | ------------------------------------ |
+| Feed-in tariff (€/kWh)     | the rate that applies today, per kWh |
+| Feed-in revenue today      | revenue of the energy counted today  |
+| Feed-in revenue this month | revenue of the calendar month        |
+| Feed-in revenue this year  | revenue of the calendar year         |
+
+Values are pushed when a reading arrives and when a day begins, and sent again
+every 6 hours.
+
+## Dashboard widget
+
+**Feed-in revenue**: the scheme and band, the rate, the revenue of today, this
+month and this year, the energy injected, the time of the last reading, the
+yearly cap when it is reached, and an **Enter a reading** button. Two settings
+hide the energy block and the button.
+
+## Scene triggers
+
+### Daily feed-in summary
+
+Shortly after midnight, for the day that ended: `date`, `energy_kwh`, `revenue`
+and `currency`, to send yourself "Yesterday: 12.4 kWh injected, 1.61 €".
+
+### Injection readings stopped
+
+No reading for 24 hours: the scene that reports the index may be broken.
+Variables `hours_since` and `last_reading`. Fired once, until the next reading.
+
+## Scene action
+
+**Report the injection index** (fields **Injection index**, **Unit**) returns
+`energy_kwh` and `revenue`, the energy and revenue the reading added, for the next
+steps of the scene.
 
 ## Actions
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+- **Show the applicable tariff**: the rate, its band and period, the yearly cap
+  and the official source.
+- **Enter a meter reading**: one reading typed by hand.
+- **Start counting again**: after a meter change, the next reading becomes the
+  new starting point; totals are kept.
 
-## Scenes
+## How revenue is computed
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+Revenue = energy between two readings × the rate that applies. In France (S21),
+the kWh beyond 1,600 hours at the peak power in a contract year are paid
+5 c€/kWh (4 c€/kWh for requests from 28 March 2025), not indexed. French rates
+exclude VAT. In Germany, a system is paid band by band: 15 kW = 10 kW at the
+"up to 10 kW" rate and 5 kW at the "up to 40 kW" rate.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## Tariff tables and updates
 
-## Dashboard
+The tables are embedded and dated; their official sources:
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+- France: CRE open data, "Arrêtés tarifaires photovoltaïques en métropole",
+  <https://www.cre.fr/documents/open-data/arretes-tarifaires-photovoltaiques-en-metropole.html>
+  (file of 8 June 2026), and photovoltaique.info for the 2026 rules.
+- Germany: Bundesnetzagentur, EEG-Förderung und -Fördersätze,
+  <https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/ErneuerbareEnergien/EEG_Foerderung/start.html>
+  (rates up to December 2026).
+
+The tests compare every embedded value with these official files. When the CRE or
+the Bundesnetzagentur publishes new rates, a new version of the integration
+follows: update it from Gladys.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **The status says a field is missing or unreadable**: fix it in the
+  configuration; the message names it.
+- **Revenue stays at 0**: check that a scene reports the index (the widget shows
+  the last reading), and that the first reading (the starting point) is followed
+  by others.
+- **"Refused: more than the peak power allows"**: the unit is wrong (Wh sent as
+  kWh), or the peak power is too low.
+- **Your statement shows another rate**: S21 rates are indexed every contract
+  year (coefficient L); type the rate of your latest statement in **Your
+  contract rate**.
+
+## Limitations
+
+- France: mainland only (the non-interconnected zones have their own tariffs),
+  up to 100 kWp, requests from 9 October 2021. Requests of 1 May to 30 July 2022
+  that chose the "case B" rates, and the yearly S21 indexation, need the contract
+  rate field.
+- Germany: commissioning from 2023 to 2026, up to 100 kW; the negative-price
+  hours unpaid since the Solarspitzengesetz are not deducted.
+- The energy between two readings is counted on the day of the second one: report
+  the index often (every hour) for exact days.
+- Totals are kept in the integration's own data, not in Gladys's energy
+  monitoring.
+
+## Credits
+
+Tariff values: Commission de régulation de l'énergie (CRE) and Bundesnetzagentur,
+public data. Rules explained by photovoltaique.info (Hespul).

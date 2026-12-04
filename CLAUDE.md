@@ -31,16 +31,19 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+index.js                          SDK wiring only: createApp(gladys) then connect()
+src/app.js                        every handler, the minute timer, readings, triggers
+src/tariffs.js                    embedded dated tables (CRE S21, EEG 2023) + resolveTariff
+src/meter.js                      index readings -> energy and revenue totals, /data/meter.json
+src/device.js                     the one device: rate + revenue today / month / year
+src/widget.js                     dashboard widget content (manifest `widgets`)
+src/i18n.js                       every user-facing text in en, fr, de, es
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + parsing
+src/time.js, src/issues.js        local calendar (TZ), repeated failures logged once
+gladys-assistant-integration.json manifest: name, config_schema, actions, scenes, widget
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+test/fixtures/official/           the official tariff files (CRE, Bundesnetzagentur) as JSON
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +262,32 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Tarifs de rachat : propre à cette intégration
+
+- **Aucune source en ligne** : les tables sont embarquées (`src/tariffs.js`) et recoupées par
+  `test/tariffs.test.js` avec les fichiers officiels convertis en JSON dans
+  `test/fixtures/official/` (CRE : `Tarifs_metropole.zip` de la page open data « Arrêtés tarifaires
+  photovoltaïques en métropole » ; Bundesnetzagentur : `VergSaetze…xlsx` de la page EEG-Förderung).
+  **Mise à jour** à chaque publication : télécharger le nouveau fichier, régénérer le JSON (mêmes
+  clés), ajouter la période à la table, `npm test`, release. La CRE ne publie plus de grille
+  trimestrielle depuis l'arrêté du 1er juin 2026 (tarif unique 1,1 c€/kWh, +2 %/an, demandes à
+  partir du 5 juin 2026) ; l'EEG 2023 couvre les mises en service jusqu'au 31/12/2026, la suite
+  (nouvel EEG) reste à ajouter.
+- Le fichier CRE a deux colonnes pour mai-juillet 2022 (« cas A » / « cas B », arrêté du 28 juillet 2022) : la table garde le cas A, le cas B passe par `custom_rate`. Les fins de période du fichier
+  CRE se chevauchent parfois d'un jour (« 01/10/25 au 01/01/26 ») : seuls les débuts comptent.
+- Plafond S21 (1 600 h × puissance crête par année de contrat) : 5 c€/kWh au-delà, 4 c€/kWh pour les
+  demandes à partir du 28/03/2025 (arrêté du 26 mars 2025) ; photovoltaique.info affiche 4 c€ sur
+  ses tableaux 2024 refaits après coup, ses pages de 2024 disaient 5 c€ : choix documenté, contestable.
+- L'indexation annuelle S21 (coefficient L, indices INSEE) n'est **pas** calculée : l'utilisateur
+  saisit le tarif de sa dernière facture. Celle du tarif 2026 (+2 %/an) l'est, depuis
+  `contract_start`.
+- **Gladys ne laisse pas une intégration lire les appareils d'une autre**, et le cœur refuse encore
+  `direction: production` dans les contrats d'énergie (`docs/specs/energy-contracts.md`, v1) : pas de
+  modèle `energy_contracts` ici. L'index arrive par l'action de scène `report_index` (champ `string`,
+  seul type qui accepte `{{0.0.last_value}}`) après « Récupérer la dernière valeur ». L'énergie entre
+  deux relevés est comptée sur le jour local du second ; un relevé plus grand que
+  `puissance × heures × 1,1 + 1 kWh` est refusé (Wh envoyés comme kWh), un relevé plus petit repart
+  de zéro (nouveau compteur).
+- `should_poll: false` : rien à sonder, le minuteur d'une minute du conteneur gère jour, mois, année,
+  le bilan quotidien et « relevés interrompus » (24 h, une fois par trou).

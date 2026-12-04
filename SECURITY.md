@@ -30,6 +30,11 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration makes no network request and stores no secret. It keeps one
+file in its `/data` volume, `meter.json`: the last index reading and the
+energy and revenue totals of the day, month, year and contract year. The
+configuration (country, peak power, dates, contract rate) stays in Gladys.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the meters and integrations that provide the index readings.
