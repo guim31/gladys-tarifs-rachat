@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-04
+
 ### Added
 
 - The solar feed-in tariff of your installation: France (obligation d'achat,
@@ -26,4 +28,5 @@ the notes of the version's GitHub Release.
   reading and start counting again after a meter change.
 - Documentation in English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-tarifs-rachat/commits/main
+[Unreleased]: https://github.com/guim31/gladys-tarifs-rachat/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-tarifs-rachat/releases/tag/v1.0.0
