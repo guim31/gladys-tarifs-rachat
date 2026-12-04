@@ -1,177 +1,640 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Feed-in Tariffs",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Solar feed-in tariff (France EDF OA, Germany EEG, UK SEG) and the revenue of injected energy.",
+    "fr": "Tarif de rachat solaire (EDF OA, EEG allemand, SEG britannique) et revenus de l'énergie injectée.",
+    "de": "Solar-Einspeisevergütung (Frankreich, EEG, britische SEG) und Erlöse der eingespeisten Energie.",
+    "es": "Tarifa de vertido solar (EDF OA, EEG alemana, SEG británica) e ingresos de la energía vertida."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-tarifs-rachat:1.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-tarifs-rachat/main/cover.png",
+  "categories": ["energy"],
+  "countries": ["FR", "DE", "GB"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Solar feed-in tariff",
+        "fr": "Tarif de rachat solaire",
+        "de": "Solar-Einspeisevergütung",
+        "es": "Tarifa de vertido solar"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The integration knows the official feed-in tariffs of France (obligation d'achat, S21, quarterly CRE grids and the single 2026 rate) and Germany (EEG 2023), and takes the rate you type for the United Kingdom (Smart Export Guarantee). It counts the energy you inject from the index readings a scene or you report, and turns it into revenue for the day, the month and the year. No network access, no account. Not affiliated with EDF, the CRE, the Bundesnetzagentur or Ofgem.",
+        "fr": "L'intégration connaît les tarifs officiels de rachat de la France (obligation d'achat, arrêté S21, grilles trimestrielles de la CRE et tarif unique de 2026) et de l'Allemagne (EEG 2023), et prend le tarif que vous saisissez pour le Royaume-Uni (Smart Export Guarantee). Elle compte l'énergie injectée à partir des relevés d'index envoyés par une scène ou par vous, et en déduit les revenus du jour, du mois et de l'année. Aucun accès réseau, aucun compte. Sans lien avec EDF, la CRE, la Bundesnetzagentur ni l'Ofgem.",
+        "de": "Die Integration kennt die amtlichen Einspeisetarife Frankreichs (obligation d'achat, S21, vierteljährliche CRE-Tabellen und Einheitstarif 2026) und Deutschlands (EEG 2023) und übernimmt für das Vereinigte Königreich den Tarif, den du eingibst (Smart Export Guarantee). Außerdem zählt sie die eingespeiste Energie aus den Zählerständen, die eine Szene oder du meldest, und berechnet daraus die Erlöse des Tages, des Monats und des Jahres. Kein Netzwerkzugriff, kein Konto. Nicht mit EDF, der CRE, der Bundesnetzagentur oder Ofgem verbunden.",
+        "es": "La integración conoce las tarifas oficiales de vertido de Francia (obligación de compra, decreto S21, tablas trimestrales de la CRE y tarifa única de 2026) y de Alemania (EEG 2023), y toma la tarifa que usted introduce para el Reino Unido (Smart Export Guarantee). Cuenta la energía vertida a partir de las lecturas del índice que envía una escena o usted, y calcula los ingresos del día, del mes y del año. Sin acceso a la red ni cuenta. Sin relación con EDF, la CRE, la Bundesnetzagentur ni Ofgem."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-tarifs-rachat/blob/main/docs/en.md",
+          "label": {
+            "en": "Documentation",
+            "fr": "Documentation",
+            "de": "Dokumentation",
+            "es": "Documentación"
+          }
+        },
+        {
+          "url": "https://www.cre.fr/documents/open-data/arretes-tarifaires-photovoltaiques-en-metropole.html",
+          "label": {
+            "en": "CRE tariffs (France)",
+            "fr": "Tarifs de la CRE (France)",
+            "de": "CRE-Tarife (Frankreich)",
+            "es": "Tarifas de la CRE (Francia)"
+          }
+        },
+        {
+          "url": "https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/ErneuerbareEnergien/EEG_Foerderung/start.html",
+          "label": {
+            "en": "EEG rates (Germany)",
+            "fr": "Tarifs EEG (Allemagne)",
+            "de": "EEG-Fördersätze (Deutschland)",
+            "es": "Tarifas EEG (Alemania)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "country",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "display": "radio",
+      "label": {
+        "en": "Country",
+        "fr": "Pays",
+        "de": "Land",
+        "es": "País"
+      },
+      "required": true,
+      "default": "fr",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "fr",
+          "label": {
+            "en": "France (mainland)",
+            "fr": "France métropolitaine",
+            "de": "Frankreich (Festland)",
+            "es": "Francia (continental)"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "Germany",
+            "fr": "Allemagne",
+            "de": "Deutschland",
+            "es": "Alemania"
+          }
+        },
+        {
+          "value": "gb",
+          "label": {
+            "en": "United Kingdom",
+            "fr": "Royaume-Uni",
+            "de": "Vereinigtes Königreich",
+            "es": "Reino Unido"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "sale_type",
+      "type": "select",
+      "display": "radio",
+      "label": {
+        "en": "Sale type",
+        "fr": "Type de vente",
+        "de": "Einspeiseart",
+        "es": "Tipo de venta"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Surplus: you use your production and sell the rest. Total: everything is sold.",
+        "fr": "Surplus : vous consommez votre production et vendez le reste. Totale : tout est vendu.",
+        "de": "Überschuss: Du verbrauchst deinen Strom selbst und speist den Rest ein. Voll: Alles wird eingespeist.",
+        "es": "Excedentes: usted consume su producción y vende el resto. Total: se vende todo."
+      },
+      "required": true,
+      "default": "surplus",
+      "options": [
+        {
+          "value": "surplus",
+          "label": {
+            "en": "Surplus sale",
+            "fr": "Vente du surplus",
+            "de": "Überschusseinspeisung",
+            "es": "Venta de excedentes"
+          }
+        },
+        {
+          "value": "total",
+          "label": {
+            "en": "Total sale",
+            "fr": "Vente totale",
+            "de": "Volleinspeisung",
+            "es": "Venta total"
+          }
+        }
+      ]
+    },
+    {
+      "key": "peak_power",
+      "type": "string",
+      "label": {
+        "en": "Peak power (kWp)",
+        "fr": "Puissance crête (kWc)",
+        "de": "Spitzenleistung (kWp)",
+        "es": "Potencia pico (kWp)"
+      },
+      "description": {
+        "en": "Total peak power of the installation (P+Q in France), decimals allowed.",
+        "fr": "Puissance crête totale de l'installation (P+Q), décimales acceptées.",
+        "de": "Gesamte Spitzenleistung der Anlage, Dezimalstellen erlaubt.",
+        "es": "Potencia pico total de la instalación, se admiten decimales."
+      },
+      "placeholder": {
+        "en": "e.g. 6.3",
+        "fr": "ex. 6,3",
+        "de": "z. B. 6,3",
+        "es": "p. ej. 6,3"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": ""
+    },
+    {
+      "key": "request_date",
+      "type": "string",
+      "label": {
+        "en": "Date that fixes the tariff",
+        "fr": "Date qui fixe le tarif",
+        "de": "Datum, das die Vergütung festlegt",
+        "es": "Fecha que fija la tarifa"
+      },
+      "description": {
+        "en": "France: date of the complete grid-connection request. Germany: commissioning date. Not used in the UK.",
+        "fr": "France : date de la demande complète de raccordement. Allemagne : mise en service. Inutile au Royaume-Uni.",
+        "de": "Frankreich: Datum des vollständigen Netzanschlussantrags. Deutschland: Inbetriebnahme. Im Vereinigten Königreich nicht nötig.",
+        "es": "Francia: fecha de la solicitud completa de conexión. Alemania: puesta en marcha. No se usa en el Reino Unido."
+      },
+      "placeholder": {
+        "en": "e.g. 2024-05-15",
+        "fr": "ex. 15/05/2024",
+        "de": "z. B. 15.05.2024",
+        "es": "p. ej. 15/05/2024"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "contract_start",
+      "type": "string",
+      "label": {
+        "en": "Contract start date (optional)",
+        "fr": "Date de prise d'effet du contrat (facultatif)",
+        "de": "Vertragsbeginn (optional)",
+        "es": "Fecha de inicio del contrato (opcional)"
+      },
+      "description": {
+        "en": "Starts each contract year: the French yearly cap and the 2 % yearly rise of the 2026 rate count from it. Empty: calendar years.",
+        "fr": "Ouvre chaque année de contrat : le plafond annuel et la hausse de 2 % par an du tarif 2026 en partent. Vide : années civiles.",
+        "de": "Beginn jedes Vertragsjahres (französische Jahresgrenze, jährliche Erhöhung um 2 % des Tarifs 2026). Leer: Kalenderjahre.",
+        "es": "Abre cada año de contrato: el tope anual francés y la subida del 2 % anual de la tarifa 2026 parten de ella. Vacía: años naturales."
+      },
+      "placeholder": {
+        "en": "e.g. 2024-09-01",
+        "fr": "ex. 01/09/2024",
+        "de": "z. B. 01.09.2024",
+        "es": "p. ej. 01/09/2024"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "custom_rate",
+      "type": "string",
+      "label": {
+        "en": "Your contract rate (cents per kWh, optional)",
+        "fr": "Tarif de votre contrat (centimes par kWh, facultatif)",
+        "de": "Dein Vertragstarif (Cent pro kWh, optional)",
+        "es": "Tarifa de su contrato (céntimos por kWh, opcional)"
+      },
+      "description": {
+        "en": "Replaces the tables: the indexed rate of your latest statement, an older contract, or your SEG rate in pence (required in the UK).",
+        "fr": "Remplace les tables : tarif indexé de votre dernière facture, ancien contrat, ou tarif SEG en pence (obligatoire au Royaume-Uni).",
+        "de": "Ersetzt die Tabellen: Tarif deiner letzten Abrechnung, ein älterer Vertrag oder dein SEG-Tarif in Pence (im Vereinigten Königreich Pflicht).",
+        "es": "Sustituye las tablas: tarifa indexada de su última factura, un contrato anterior o su tarifa SEG en peniques (obligatoria en el Reino Unido)."
+      },
+      "placeholder": {
+        "en": "e.g. 15",
+        "fr": "ex. 13,39",
+        "de": "z. B. 7,78",
+        "es": "p. ej. 13,39"
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the feature names",
+        "fr": "Langue des noms de fonctionnalités",
+        "de": "Sprache der Funktionsnamen",
+        "es": "Idioma de los nombres de las funciones"
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
+    },
+    {
+      "key": "readings",
+      "type": "section",
+      "label": {
+        "en": "Feeding the injection index",
+        "fr": "Alimenter l'index d'injection",
+        "de": "Den Einspeisezählerstand liefern",
+        "es": "Alimentar el índice de vertido"
+      },
+      "description": {
+        "en": "Gladys does not let an integration read another integration's meter. Create a scene: trigger every hour (or when your meter changes), action \"Get the last value\" of your injection index (Linky, Shelly, inverter...), then \"Feed-in Tariffs: report the injection index\" with the value of the previous step. You can also enter a reading by hand below or from the widget.",
+        "fr": "Gladys ne permet pas à une intégration de lire le compteur d'une autre. Créez une scène : déclencheur toutes les heures (ou au changement du compteur), action « Récupérer la dernière valeur » de votre index d'injection (Linky, Shelly, onduleur…), puis « Feed-in Tariffs : relever l'index d'injection » avec la valeur de l'étape précédente. Vous pouvez aussi saisir un relevé à la main ci-dessous ou depuis le widget.",
+        "de": "Gladys erlaubt einer Integration nicht, den Zähler einer anderen zu lesen. Erstelle eine Szene: Auslöser stündlich (oder bei Änderung des Zählers), Aktion „Letzten Wert abrufen“ deines Einspeisezählerstands (Linky, Shelly, Wechselrichter …), dann „Feed-in Tariffs: Einspeisezählerstand melden“ mit dem Wert des vorherigen Schritts. Du kannst einen Zählerstand auch unten oder im Widget von Hand eingeben.",
+        "es": "Gladys no permite que una integración lea el contador de otra. Cree una escena: disparador cada hora (o al cambiar el contador), acción «Obtener el último valor» de su índice de vertido (Linky, Shelly, inversor...), y luego «Feed-in Tariffs: informar del índice de vertido» con el valor del paso anterior. También puede introducir una lectura a mano abajo o desde el widget."
+      }
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "show_tariff",
+      "label": {
+        "en": "Show the applicable tariff",
+        "fr": "Afficher le tarif applicable",
+        "de": "Geltende Vergütung anzeigen",
+        "es": "Mostrar la tarifa aplicable"
+      },
+      "description": {
+        "en": "The rate, its band and period, the yearly cap and the official source.",
+        "fr": "Le tarif, sa tranche et sa période, le plafond annuel et la source officielle.",
+        "de": "Der Tarif, seine Leistungsklasse und sein Zeitraum, die Jahresgrenze und die amtliche Quelle.",
+        "es": "La tarifa, su tramo y su periodo, el tope anual y la fuente oficial."
+      },
+      "timeout_seconds": 10
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "record_index",
+      "label": {
+        "en": "Enter a meter reading",
+        "fr": "Saisir un relevé du compteur",
+        "de": "Zählerstand eingeben",
+        "es": "Introducir una lectura del contador"
+      },
+      "description": {
+        "en": "The injection index read on your meter: the energy since the previous reading is counted.",
+        "fr": "L'index d'injection lu sur votre compteur : l'énergie depuis le relevé précédent est comptée.",
+        "de": "Der Einspeisezählerstand deines Zählers: Die Energie seit dem letzten Zählerstand wird gezählt.",
+        "es": "El índice de vertido leído en su contador: se cuenta la energía desde la lectura anterior."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "index",
+          "type": "string",
+          "label": {
+            "en": "Injection index",
+            "fr": "Index d'injection",
+            "de": "Einspeisezählerstand",
+            "es": "Índice de vertido"
+          },
+          "placeholder": {
+            "en": "e.g. 1234.5",
+            "fr": "ex. 1234,5",
+            "de": "z. B. 1234,5",
+            "es": "p. ej. 1234,5"
+          },
           "required": true
+        },
+        {
+          "key": "unit",
+          "type": "select",
+          "label": {
+            "en": "Unit of the index",
+            "fr": "Unité de l'index",
+            "de": "Einheit des Zählerstands",
+            "es": "Unidad del índice"
+          },
+          "required": false,
+          "default": "kwh",
+          "options": [
+            {
+              "value": "kwh",
+              "label": {
+                "en": "kWh",
+                "fr": "kWh",
+                "de": "kWh",
+                "es": "kWh"
+              }
+            },
+            {
+              "value": "wh",
+              "label": {
+                "en": "Wh",
+                "fr": "Wh",
+                "de": "Wh",
+                "es": "Wh"
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "key": "restart_counting",
+      "label": {
+        "en": "Start counting again",
+        "fr": "Repartir de zéro",
+        "de": "Zählung neu beginnen",
+        "es": "Volver a empezar el recuento"
+      },
+      "description": {
+        "en": "After a meter change: the next reading becomes the new starting point. Totals are kept.",
+        "fr": "Après un changement de compteur : le prochain relevé devient le nouveau point de départ. Les totaux restent.",
+        "de": "Nach einem Zählerwechsel: Der nächste Zählerstand wird der neue Ausgangspunkt. Die Summen bleiben.",
+        "es": "Tras un cambio de contador: la próxima lectura será el nuevo punto de partida. Los totales se conservan."
+      },
+      "timeout_seconds": 10
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "daily_summary",
+      "label": {
+        "en": "Daily feed-in summary",
+        "fr": "Bilan quotidien du rachat",
+        "de": "Tägliche Einspeisebilanz",
+        "es": "Resumen diario del vertido"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
+      "description": {
+        "en": "Shortly after midnight: the energy injected and the revenue of the day that ended.",
+        "fr": "Peu après minuit : l'énergie injectée et le revenu de la journée écoulée.",
+        "de": "Kurz nach Mitternacht: die eingespeiste Energie und der Erlös des vergangenen Tages.",
+        "es": "Poco después de medianoche: la energía vertida y los ingresos del día que terminó."
+      },
       "variables": [
         {
-          "key": "target",
+          "key": "date",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Date",
+            "fr": "Date",
+            "de": "Datum",
+            "es": "Fecha"
+          }
+        },
+        {
+          "key": "energy_kwh",
+          "type": "number",
+          "label": {
+            "en": "Energy injected (kWh)",
+            "fr": "Énergie injectée (kWh)",
+            "de": "Eingespeiste Energie (kWh)",
+            "es": "Energía vertida (kWh)"
+          }
+        },
+        {
+          "key": "revenue",
+          "type": "number",
+          "label": {
+            "en": "Revenue",
+            "fr": "Revenu",
+            "de": "Erlös",
+            "es": "Ingresos"
+          }
+        },
+        {
+          "key": "currency",
+          "type": "string",
+          "label": {
+            "en": "Currency",
+            "fr": "Devise",
+            "de": "Währung",
+            "es": "Moneda"
+          }
+        }
+      ]
+    },
+    {
+      "key": "readings_stopped",
+      "label": {
+        "en": "Injection readings stopped",
+        "fr": "Relevés d'injection interrompus",
+        "de": "Einspeise-Zählerstände ausgeblieben",
+        "es": "Lecturas de vertido interrumpidas"
+      },
+      "description": {
+        "en": "No reading for 24 hours: the scene that reports the index may be broken.",
+        "fr": "Aucun relevé depuis 24 heures : la scène qui envoie l'index est peut-être cassée.",
+        "de": "Seit 24 Stunden kein Zählerstand: Die Szene, die ihn meldet, ist vielleicht kaputt.",
+        "es": "Ninguna lectura desde hace 24 horas: puede que la escena que envía el índice falle."
+      },
+      "variables": [
+        {
+          "key": "hours_since",
+          "type": "number",
+          "label": {
+            "en": "Hours since the last reading",
+            "fr": "Heures depuis le dernier relevé",
+            "de": "Stunden seit dem letzten Zählerstand",
+            "es": "Horas desde la última lectura"
+          }
+        },
+        {
+          "key": "last_reading",
+          "type": "string",
+          "label": {
+            "en": "Last reading (ISO date)",
+            "fr": "Dernier relevé (date ISO)",
+            "de": "Letzter Zählerstand (ISO-Datum)",
+            "es": "Última lectura (fecha ISO)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "report_index",
+      "label": {
+        "en": "Report the injection index",
+        "fr": "Relever l'index d'injection",
+        "de": "Einspeisezählerstand melden",
+        "es": "Informar del índice de vertido"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Counts the energy injected since the previous reading, at the applicable tariff.",
+        "fr": "Compte l'énergie injectée depuis le relevé précédent, au tarif applicable.",
+        "de": "Zählt die seit dem letzten Zählerstand eingespeiste Energie zum geltenden Tarif.",
+        "es": "Cuenta la energía vertida desde la lectura anterior, con la tarifa aplicable."
       },
       "timeout_seconds": 15,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "index",
+          "type": "string",
+          "label": {
+            "en": "Injection index",
+            "fr": "Index d'injection",
+            "de": "Einspeisezählerstand",
+            "es": "Índice de vertido"
+          },
+          "description": {
+            "en": "Insert the value of the previous \"Get the last value\" step.",
+            "fr": "Insérez la valeur de l'étape « Récupérer la dernière valeur » précédente.",
+            "de": "Füge den Wert des vorherigen Schritts „Letzten Wert abrufen“ ein.",
+            "es": "Inserte el valor del paso «Obtener el último valor» anterior."
+          },
           "required": true
+        },
+        {
+          "key": "unit",
+          "type": "select",
+          "label": {
+            "en": "Unit of the index",
+            "fr": "Unité de l'index",
+            "de": "Einheit des Zählerstands",
+            "es": "Unidad del índice"
+          },
+          "required": false,
+          "default": "kwh",
+          "options": [
+            {
+              "value": "kwh",
+              "label": {
+                "en": "kWh",
+                "fr": "kWh",
+                "de": "kWh",
+                "es": "kWh"
+              }
+            },
+            {
+              "value": "wh",
+              "label": {
+                "en": "Wh",
+                "fr": "Wh",
+                "de": "Wh",
+                "es": "Wh"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "energy_kwh",
+          "type": "number",
+          "label": {
+            "en": "Energy counted (kWh)",
+            "fr": "Énergie comptée (kWh)",
+            "de": "Gezählte Energie (kWh)",
+            "es": "Energía contada (kWh)"
+          }
+        },
+        {
+          "key": "revenue",
+          "type": "number",
+          "label": {
+            "en": "Revenue counted",
+            "fr": "Revenu compté",
+            "de": "Gezählter Erlös",
+            "es": "Ingresos contados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "feed_in",
+      "label": {
+        "en": "Feed-in revenue",
+        "fr": "Revenus du rachat",
+        "de": "Einspeiseerlöse",
+        "es": "Ingresos por vertido"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Feed-in tariff, revenue today, this month and this year, energy injected.",
+        "fr": "Tarif de rachat, revenus du jour, du mois et de l'année, énergie injectée.",
+        "de": "Einspeisetarif, Erlöse von heute, diesem Monat und diesem Jahr, eingespeiste Energie.",
+        "es": "Tarifa de vertido, ingresos de hoy, del mes y del año, energía vertida."
+      },
+      "icon": "sun",
+      "settings": [
+        {
+          "key": "show_energy",
+          "type": "boolean",
+          "label": {
+            "en": "Show the energy injected",
+            "fr": "Afficher l'énergie injectée",
+            "de": "Eingespeiste Energie anzeigen",
+            "es": "Mostrar la energía vertida"
+          },
+          "required": false,
+          "default": true
+        },
+        {
+          "key": "show_button",
+          "type": "boolean",
+          "label": {
+            "en": "Show the reading button",
+            "fr": "Afficher le bouton de relevé",
+            "de": "Schaltfläche für Zählerstände anzeigen",
+            "es": "Mostrar el botón de lectura"
+          },
+          "required": false,
+          "default": true
+        }
+      ]
     }
   ]
 }
